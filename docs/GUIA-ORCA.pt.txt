@@ -1,0 +1,89 @@
+GUIA DO USUARIO: VOCALIZER NO ORCA (LINUX)
+==========================================
+
+O QUE E
+Um modulo de saida do Speech Dispatcher, que e a camada de fala usada pelo Orca. Ele carrega o motor Nuance Vocalizer Expressive 2.x direto no Linux (x86_64), sem Wine, e toca o audio pelo ALSA (que tambem funciona sobre PipeWire e PulseAudio).
+
+Este projeto NAO traz o driver, as DLLs nem as vozes da Nuance. Voce precisa ter os seus arquivos de forma legitima e nao deve redistribui-los.
+
+INSTALACAO
+Pelo pacote .deb (recomendado):
+    sudo apt install ./vocalizer-sd_1.0_amd64.deb
+    vocalizer-sd-setup ~/vocalizer
+    pkill -x speech-dispatch; pkill -x sd_vocalizer
+Depois reinicie o Orca pela sessao grafica (Super+Alt+S) ou com "orca --replace".
+
+Pelo codigo-fonte:
+    sudo apt install build-essential libasound2-dev python3
+    make release
+    release/vocalizer-sd-1.0/instalar.sh ~/vocalizer
+
+A pasta ~/vocalizer deve conter a pasta do driver ("Vocalizer Expressive 2 Driver") e as pastas das vozes (vocalizer-expressive2-voice-...). O setup procura tudo sozinho dentro dela. Se os arquivos estiverem em outro lugar, passe o caminho no lugar de ~/vocalizer.
+
+O setup nao altera nenhum arquivo do sistema; tudo fica na sua pasta pessoal. O unico uso de sudo e para instalar pacotes que faltarem (compilador, ALSA, Speech Dispatcher, espeak-ng). Ele pode ser repetido a qualquer momento: guarda uma copia da configuracao anterior (vocalizer.conf.bak.DATA) e mantem os seus ajustes.
+
+CONFIGURAR O ORCA
+Abra as preferencias do Orca (Orca+Espaco). Na pagina de voz:
+- Sistema de fala: Speech Dispatcher.
+- Sintetizador: vocalizer.
+- Voz (pessoa): escolha uma das vozes listadas.
+Os nomes dos campos podem variar um pouco entre as versoes do Orca.
+
+DESINSTALAR
+    vocalizer-sd-setup --desinstalar
+    sudo apt remove vocalizer-sd
+O primeiro comando remove o que o setup criou na sua conta e reinicia o Speech Dispatcher. A sua pasta ~/vocalizer nao e tocada. No Orca, escolha outro sintetizador (por exemplo espeak-ng).
+
+VARIAS VOZES E IDIOMAS
+- Todas as pastas vocalizer-expressive2-voice-* encontradas dentro de ~/vocalizer aparecem como vozes (ate 64). O nome e o idioma de cada voz vem do proprio motor.
+- Para adicionar uma voz: copie a pasta inteira dela (com as subpastas) para dentro de ~/vocalizer e rode o setup de novo. Se a pasta estiver sob um VoiceRoot configurado, basta reiniciar com "pkill -x speech-dispatch; pkill -x sd_vocalizer".
+- Escolher o idioma no leitor de telas troca para a voz desse idioma. Escolher uma voz pelo nome usa essa voz. Voz desconhecida cai na voz padrao.
+- DefaultVoice: a voz usada quando o leitor nao pede outra. O setup mantem a que voce ja usava; se ela nao existir mais, escolhe a primeira voz encontrada.
+- MaxOpenVoices (padrao 4): quantas vozes ficam carregadas na memoria. Ao usar uma nova, a menos usada e fechada. Voltar a uma voz fechada leva uns 10 a 30 ms a mais na primeira fala.
+- LangMap CODIGO pt-BR: use se uma voz aparecer sem idioma ("none"). Associa o codigo interno da voz a um idioma. O diagnostico.sh mostra os codigos.
+- Teclas, pontuacao e nomes de unidades: portugues, ingles, espanhol e catalao vem embutidos. Os demais idiomas usam arquivos na pasta de idiomas (fr, de e it ja vem prontos, escritos por IA e nao revisados por falantes nativos). Sem arquivo, o idioma fala em ingles. Para criar um idioma: copie idiomas/modelo.txt para CODIGO.txt (2 letras, ex.: nl.txt), traduza o que quiser e reinicie.
+- Ajuste por voz, no vocalizer.conf, uma linha por voz:  VoiceTune Felipe rate=110 volume=70   (campos opcionais: rate, pitch, volume).
+
+ARQUIVOS DE CONFIGURACAO (em ~/.config/speech-dispatcher/modules/)
+- vocalizer.conf: opcoes do modulo (veja abaixo). Depois de editar, reinicie com:  pkill -x speech-dispatch; pkill -x sd_vocalizer
+- vocalizer-dict.txt (DictFile): dicionario do usuario, uma linha "palavra = como falar". E recarregado sozinho em ate 1 segundo.
+- vocalizer-teclas.txt (KeyFile): nomes de teclas que o modulo deve proteger de cortes, um por linha. Recarregado sozinho. Os nomes do proprio Orca ja vem embutidos.
+
+OPCOES DO vocalizer.conf (padrao entre parenteses)
+Velocidade, tom e volume. O Orca manda de -100 a +100; o modulo converte. Velocidade 0 e a velocidade normal do motor.
+- RateBase, PitchBase, VolumeBase (0): ponto zero. Ex.: RateBase 130 deixa tudo mais rapido.
+Falas curtas e teclas (o Orca cancela e repete mensagens curtas; estas opcoes evitam ouvir so um pedaco):
+- GraceMs (70): prazo para a mesma mensagem curta voltar depois de um cancelamento. Se ainda ouvir pedaco de "enter", aumente (100, 150). 0 desliga.
+- AdoptMaxChars (24): a regra acima vale para mensagens de ate este tamanho (e sempre para caractere e tecla).
+- MinPlayMs (350): uma tecla curta toca ate este tempo antes de ser cortada por um texto longo. Mais alto: tecla mais completa. Mais baixo: mais rapido. 0 desliga.
+- ModHoldMs (700): nomes de modificadores ("shift da esquerda", "control da esquerda") terminam de ser falados quando o Orca os corta sem falar mais nada. 0 desliga.
+- StartHoldMs (0) e HoldMaxChars (10): espera antes de falar mensagens curtas. Normalmente 0.
+- ChunkMin (0, desligado): em falas longas e sem pontuacao, envia o primeiro trecho ao motor sozinho e o audio comeca mais cedo. ChunkFirst (24) e o tamanho do primeiro trecho. Pode mudar um pouco a entonacao.
+Audio e latencia:
+- QueueMs (60; o setup grava 30): fila de audio no dispositivo. Se houver chiado ou falhas, aumente para 100. Se a parada parecer lenta, diminua.
+- BufferMs (120), IdleMs (8000: fecha o fluxo de audio depois deste tempo sem fala), EndLeadMs (15), Rewind (on), PcmCache (128: quantas falas curtas, de ate 48 bytes, ficam guardadas prontas; a repeticao toca sem sintetizar; 0 desliga).
+- AudioDevice (default): dispositivo ALSA. Se o dispositivo nao abrir, veja "aplay -L" e use pulse ou pipewire.
+- PwLatency (vazio): ex. 256/48000. Pede ao PipeWire uma latencia menor para o fluxo do modulo.
+- Prewarm (yes): carrega a voz na memoria ao iniciar (uns 150 MB por voz). Se o computador ficar lento nos primeiros segundos, tente no.
+- RtPrio (5) e Mlock (yes): tempo real e memoria travada para o audio. Se o sistema recusar, o modulo tenta o RTKit e segue normal. Para liberar o limite do sistema, rode uma vez  sudo scripts/preparar_tempo_real.sh  (ou o arquivo em /usr/share/doc/vocalizer-sd/) e saia e entre na sessao.
+Protecao contra falhas:
+- Fallback (yes), FallbackCmd (espeak-ng), FallbackVoice (pt-br): voz de reserva enquanto o motor reinicia. Announce (yes): avisa por voz quando o motor cai.
+- HostStallMs (3000), HostStartMs (25000), RestartMax (3), RestartWindowS (120): depois de RestartMax falhas em RestartWindowS segundos o motor nao e mais reiniciado (so a voz de reserva).
+- Sandbox (auto): isolamento do motor. Se causar problema no seu kernel, ponha off.
+- CrashDir: onde ficam os relatorios de queda (padrao ~/.cache/vocalizer-sd; os 5 mais recentes).
+Outras:
+- Profile (default): "technical" le IP, MAC, siglas e interfaces de rede de forma tecnica.
+- ModulePunctuation (no): deixe desligado; o leitor de telas ja cuida da pontuacao.
+
+SE ALGO NAO FUNCIONAR
+1. Sem som, ou o sintetizador nao aparece: rode  spd-say -o vocalizer -l pt-BR -w teste  e veja a mensagem. Veja tambem os relatorios em ~/.cache/vocalizer-sd/ e os logs do Speech Dispatcher em ~/.cache/speech-dispatcher/log/.
+2. Para gerar um arquivo de diagnostico com versoes, configuracao, vozes, audio e o ultimo relatorio de queda (nada e enviado para a internet):  /usr/share/doc/vocalizer-sd/diagnostico.sh
+3. Para registrar o que o Orca mandou durante um caso, ligue o log: tire o # das linhas LogFile e LogText do vocalizer.conf e reinicie. ATENCAO: LogText grava o texto falado, inclusive o que voce digita (senhas tambem). O arquivo e privado (modo 0600). Desligue e apague o log depois. O script capturar_caso.sh ajuda a separar um caso.
+4. Para medir a latencia no seu equipamento: analisar_latencia.py le o log do modulo.
+
+LIMITES CONHECIDOS (nao dependem do modulo)
+- O Orca nao fala as teclas combinadas com Ctrl ou Alt (por exemplo ctrl+shift+c fala so o nome do modificador). E um comportamento do Orca. Veja ORCA-ANALISE.txt e ORCA-ISSUE-EN.txt.
+- Em terminais, o Orca atrasa o eco das teclas digitadas ate o texto aparecer, e o componente VTE (terminal do GNOME e outros) pode fazer o Orca perder o comeco de linhas quando ha muita saida rapida.
+- Em maquinas virtuais, o plugin de audio (VMware com PipeWire ou Pulse) pode somar uns 200 ms por fora do modulo. O log mostra "DISPOSITIVO: atraso ate a placa".
+- Icones de som do Speech Dispatcher nao sao tocados por este modulo.
+- Funciona so em Linux x86_64 (nao em ARM).

@@ -1,0 +1,36 @@
+VOCALIZER PARA O SPEECH DISPATCHER (ORCA) - versao 1.0
+
+O QUE E
+Modulo de saida do Speech Dispatcher que usa as vozes Nuance Vocalizer Expressive 2.2 direto no Linux (x86_64), sem Wine, com baixa latencia. O motor da voz roda num processo separado e isolado (Landlock e seccomp). Se ele cair, o modulo avisa e fala com o espeak-ng.
+
+IMPORTANTE: este pacote NAO traz as vozes nem o driver da Nuance (licenca). Voce precisa ter os arquivos legitimos.
+
+INSTALACAO
+1. Instale o pacote:  sudo apt install ./vocalizer-sd_1.0_amd64.deb
+2. Descompacte os arquivos da voz numa pasta, por exemplo ~/vocalizer.
+3. Rode, como usuario normal (sem sudo):  vocalizer-sd-setup ~/vocalizer
+   O script configura so a sua conta e fala uma frase de teste.
+4. No Orca (Preferencias, Voz), escolha o sintetizador "vocalizer". Se o Orca ja estava aberto, reinicie-o.
+
+DESINSTALAR
+vocalizer-sd-setup --desinstalar
+sudo apt remove vocalizer-sd
+
+PRIVACIDADE E SEGURANCA
+- O log vem DESLIGADO. Se voce ligar LogFile e LogText para diagnostico, o log grava o que voce digita, inclusive senhas. O arquivo e criado so para o seu usuario (modo 0600). Desligue e apague depois.
+- Nenhum arquivo do sistema e alterado pelo setup; tudo fica na sua pasta pessoal.
+
+AJUSTES
+Arquivo: ~/.config/speech-dispatcher/modules/vocalizer.conf (comentado). Depois de mudar, reinicie com:  pkill -x speech-dispatch; pkill -x sd_vocalizer  e reinicie o Orca.
+Tempo real opcional (menos latencia): veja GUIA-ORCA.pt.txt.
+
+PROBLEMAS
+- Sem som: veja a ultima linha do teste do setup e o relatorio mais recente em ~/.cache/vocalizer-sd.
+- Mais detalhes: /usr/share/doc/vocalizer-sd/GUIA-ORCA.pt.txt e RELATORIO-ANALISE.txt.
+
+NOVIDADES DA VERSAO 1.0
+- PAUSE do Speech Dispatcher agora e de verdade (como no RHVoice e no ibmtts): a fala continua ate a proxima marca de indice, para ali e avisa 704 PAUSE; antes o PAUSE funcionava como STOP.
+- Os nomes de teclas protegidos agora vem do proprio Orca (keynames.py e traducoes pt_BR, pt, es, ca, en).
+- ModHoldMs (padrao 700): "shift da esquerda", "control da esquerda"... terminam de ser falados quando o Orca os corta sem falar mais nada.
+- ChunkMin (padrao 0, desligado): em falas longas o primeiro trecho vai ao motor sozinho e o audio comeca mais cedo.
+- Veja ORCA-ANALISE.txt: o que o Orca faz com as teclas (combinacoes com Ctrl/Alt nao sao faladas pelo Orca; o Tab do shift+tab tambem nao, pelo codigo atual do Orca).

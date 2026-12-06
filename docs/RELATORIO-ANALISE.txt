@@ -1,0 +1,102 @@
+RELATORIO DE ANALISE - Vocalizer para Speech Dispatcher (v5.9 / v5.10)
+Texto simples, sem tabelas, para leitor de tela.
+
+1. RESUMO
+
+O codigo esta em bom estado funcional e a parte de seguranca e solida. Nao encontrei vulnerabilidade explorada ou falha de memoria. Encontrei pontos de higiene, que corrigi na v5.9, e pontos de "codigo sujo" (funcoes grandes), que recomendo tratar com calma na fase de produto. Nada disso afeta o que voce usa hoje.
+
+Tamanho: cerca de 3000 linhas em C, em 7 arquivos.
+
+2. FERRAMENTAS USADAS
+
+- gcc com avisos rigorosos
+- gcc -fanalyzer (analise estatica profunda): zero avisos
+- clang-tidy (bugprone, cert, clang-analyzer): so ruido (uso de snprintf, conversoes de tipo) e nenhum bug real
+- AddressSanitizer e UndefinedBehaviorSanitizer rodando toda a suite de testes
+- Fuzzing do parser de SSML
+- lizard (complexidade ciclomatica e tamanho de funcoes)
+- Leitura manual das partes sensiveis (protocolo do host, sandbox, arquivos, execucao de programas)
+
+3. SEGURANCA
+
+3.1 O que esta bem
+- Arquitetura em dois processos: o motor da Nuance (binario de terceiros, sem fonte) roda isolado no processo "host".
+- O host usa Landlock e seccomp: so enxerga as pastas da voz e nao abre arquivos como /etc/passwd (ha um autoteste que prova isso).
+- Os dados que vem do host sao tratados como nao confiaveis. O leitor de quadros limita o tamanho (W_MAXLEN), e o tratamento do PCM confere tamanhos e quantidades de marcas antes de copiar. As contas de tamanho sao feitas em size_t, sem estouro.
+- Arquivos de crash sao criados com modo 0600.
+- O protocolo SSIP e o texto passam pelo fuzzer sem falhas.
+- Nenhum uso de system() ou popen(). Programas externos so via fork/exec ou posix_spawn com argumentos fixos.
+
+3.2 Achados e correcoes (feitos na v5.9)
+- MEDIO (privacidade): o arquivo de log era criado com as permissoes padrao e, com LogText ligado, pode conter o que voce digita (incluindo senhas digitadas em terminal). Corrigido: agora o log e criado e forcado a 0600 (so o dono le).
+- BAIXO: o RealtimeKit era chamado com execlp("busctl"), que procura no PATH. Corrigido: agora usa /usr/bin/busctl, caminho absoluto.
+- BAIXO (hardening): faltavam protecoes de compilacao. Agora o Makefile e o instalar.sh compilam com -fstack-protector-strong, -D_FORTIFY_SOURCE=2, PIE e RELRO total (-z relro -z now). Confirmei que o binario sai com RELRO.
+
+3.3 Pontos aceitos, com justificativa
+- Variaveis de ambiente VZ_* mudam caminhos e comportamento. Isso so vale se o atacante ja controla o ambiente do mesmo usuario, entao nao ha ganho para ele. Sao usadas nos testes.
+- A busca do espeak-ng de reserva usa o PATH do usuario. Mesmo raciocinio: mesmo usuario, sem escalada.
+- Aviso para o futuro: o LogText continua sendo opcional. Recomendo que fique DESLIGADO por padrao no pacote final e que a documentacao avise sobre senhas.
+- O motor da Nuance e codigo fechado e antigo. O sandbox existe justamente por isso. Nao redistribuir as DLLs: licenca da Nuance.
+
+4. CODIGO SUJO (CODE SMELLS)
+
+Funcoes muito grandes ou complexas (complexidade ciclomatica alta):
+- tech_rewrite (vztext.h): 95 linhas, complexidade 92. A pior.
+- parse_config (vzcommon.h): 74 linhas, complexidade 86. E uma cadeia de if/else por chave de configuracao. Melhor trocar por uma tabela de opcoes (nome, tipo, destino, minimo, maximo).
+- to_engine_text (vztext.h): 91 linhas, complexidade 79.
+- ms_format (vzcore.h): emulacao de printf, complexidade 55. Aceitavel pela natureza.
+- audio_thread (sd_vocalizer.c): 92 linhas, complexidade 50. Deveria ser dividida em tratar corte, tratar fim de fala e escrever PCM.
+- run_job_inner e fallback_synth: perto de 45 cada.
+- cmd_speak: 35. Contem as regras de proteger tecla curta; merece virar funcao propria (decidir_adiar).
+
+Outros pontos:
+- Muitas variaveis globais (estado do audio, metricas, cache). Funciona, mas dificulta testes e reuso. Agrupar em estruturas (Audio, Cache, Metricas).
+- O codigo e escrito de forma muito densa (varios comandos por linha). Dificulta revisao por terceiros, o que importa para a proposta ao Orca. Recomendo rodar clang-format.
+- O Makefile desliga avisos (-Wno-misleading-indentation e outros). Sao so cosmeticos, mas o ideal e consertar e remover as supressoes. Ja renomeei a variavel sombreada "pcm" em cache_store.
+- Tres avisos de indentacao enganosa (vzcore.h:160, vztext.h:9 e :187) e cinco format-nonliteral em vzcore.h: revisei, sao benignos (o formato e montado a partir de caracteres validados).
+- Um arquivo unico no pacote final (amalgama) e pratico para instalar, mas o projeto-fonte ja esta dividido em modulos, o que e bom.
+
+5. TESTES
+
+- Suite: 57 testes (protocolo, falhas, vozes, texto ponta a ponta, latencia, teclas, sandbox, estresse).
+- Na primeira rodada completa, 2 testes de tempo falharam; ambos passaram quando rodados sozinhos, duas vezes seguidas. Sao testes sensiveis a tempo e a carga da maquina de teste. Recomendo tolerancias maiores neles.
+- A rodada final com ASan/UBSan e fuzz esta registrada na secao 8.
+
+6. O QUE FAZ UM BOM PRODUTO (proximos passos)
+
+Por ordem de valor:
+1. Pacote .deb (e talvez Flatpak nao serve aqui, porque o modulo precisa falar com o speechd do sistema). O .deb instala o modulo, o conf e o script que localiza as vozes. As vozes da Nuance continuam sendo fornecidas pelo usuario.
+2. Documentacao curta em portugues, ingles e espanhol: instalacao, configuracao, solucao de problemas, aviso de privacidade do log.
+3. Valores padrao seguros: LogText desligado, tempo real opcional.
+4. Refatorar as funcoes grandes listadas acima, com os testes como rede de seguranca.
+5. Integracao continua: compilar com avisos rigorosos, rodar os testes, ASan e fuzz a cada alteracao.
+6. Validar em computador real (nao so VM) e com leitores diferentes, para a proposta ao Orca.
+7. Questao legal: confirmar a licenca para uso das vozes e nao distribuir as bibliotecas da Nuance.
+
+7. O QUE MUDOU NA v5.9
+
+- Log criado com modo 0600
+- busctl com caminho absoluto
+- Compilacao com hardening (stack protector, FORTIFY, PIE, RELRO)
+- Variavel sombreada renomeada
+- Nenhuma mudanca de comportamento de audio ou de teclas
+
+8. RESULTADO DA REGRESSAO FINAL
+
+Suite normal: 57 testes, todos OK.
+Suite com AddressSanitizer e UndefinedBehaviorSanitizer: 57 testes, todos OK (1 pulado de proposito: o teste do sandbox, porque os sanitizers rodam com o isolamento desligado). Nenhum erro de memoria nem de comportamento indefinido.
+Fuzz do SSML com ASan e UBSan: 300000 iteracoes sem erros.
+Os dois testes sensiveis a tempo foram tornados robustos (esperam a primeira fala comecar a tocar; limite maior sob ASan).
+Refatoracao feita na v5.9: parse_config (complexidade 86 para 25), cmd_speak (35 para 16) e audio_thread (50 para 18).
+Ainda grandes: tech_rewrite, to_engine_text, fallback_synth, host_synth, run_job_inner.
+
+9. v5.10 (correcao de modificadores)
+
+Log real do Orca mostrou que, em shift+tab e ctrl+shift+c, o Orca fala so "shift da esquerda" / "control da esquerda" e manda STOP quando a tecla seguinte e apertada, sem falar mais nada (o terminal nao tem nome de campo para dizer). O modulo obedecia ao STOP e cortava o nome apos ~175 ms.
+Novo: opcao ModHoldMs (padrao 700 ms, 0 desliga). Se o Orca corta o nome de um modificador sem mandar fala nova, o nome continua ate esse tempo. Se chega fala nova, vale a regra anterior (MinPlayMs).
+Testes: 59 (2 novos); um teste de protocolo sensivel a tempo foi tornado robusto.
+
+10. v6.0 (analise do Orca)
+
+Detalhes em ORCA-ANALISE.txt. Resumo: lista de nomes de teclas gerada do proprio Orca; ChunkMin (opcional, desligado por padrao); comparacao de tempo com o espeak-ng; achados sobre o Orca (ISO_Left_Tab fora de _ACTION_KEYS, combinacoes com Ctrl/Alt nao ecoadas, eco atrasado em terminal, comandos de configuracao repetidos por fala).
+Testes: 62 na suite normal, todos OK.

@@ -1,0 +1,30 @@
+# compilacao e pacotes
+build/
+dist/
+release/
+*.o
+*.deb
+*.tgz
+*.zip
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+# NUNCA enviar: motor, vozes e dados da Nuance (proprietarios)
+*.dll
+*.DLL
+vocalizer/
+Vocalizer*/
+vocalizer-expressive2-voice-*/
+*.voice
+# logs, relatorios e capturas (podem conter o texto digitado, inclusive senhas)
+*.log
+crash-*.txt
+caso*.txt
+# editores e sistema
+.vscode/
+.idea/
+*~
+*.swp
+.DS_Store
+Thumbs.db

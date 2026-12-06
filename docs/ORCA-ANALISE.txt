@@ -1,0 +1,44 @@
+ANALISE DO ORCA E DO MODULO - v6
+Base: codigo do Orca clonado do GitHub (GNOME/orca, commit c699208 de 2026-12-06), lido por mim. Texto simples, sem tabelas.
+
+1. COMO O ORCA FALA TECLAS (arquivos e linhas lidos)
+
+typing_echo_presenter.py, should_echo_keyboard_event (linha ~720):
+- So ecoa teclas apertadas (nao soltas).
+- Qualquer tecla apertada com Alt, Control ou a tecla Orca segurados NAO e ecoada. O proprio codigo diz: "Treat all command modifiers the same and suppress echo" (linha 736). Por isso, em ctrl+shift+c so o primeiro "control da esquerda" e falado; o shift e o c nao. Nao e defeito do modulo nem do Vocalizer: o Orca nem manda esses textos.
+- Em terminais, tecla imprimivel nao e falada na hora: o Orca espera o texto aparecer na tela (linha 848, "Delaying terminal key press echo"). Isso e um atraso proprio do Orca na digitacao em terminal. Em campos de texto de aplicativos nao existe essa espera.
+
+input_event.py, _ACTION_KEYS (linha 130-141):
+- A lista de "teclas de acao" (BackSpace, Delete, Escape, Enter, Page Up/Down, Tab) tem Gdk.KEY_Tab mas NAO tem Gdk.KEY_ISO_Left_Tab, que e o que o shift+tab gera. Na traducao do proprio Orca existe o nome ("tab da esquerda" em pt_BR, keynames.py linha 109), mas como a tecla nao esta na lista, o tipo dela e "desconhecido" e o eco e falso. Conclusao pelo codigo: o Tab do shift+tab nunca e falado pelo eco de teclas. Em outras partes o Orca ja trata "Tab" e "ISO_Left_Tab" juntos (input_event_manager.py linha 674). Correcao de uma linha no Orca: acrescentar Gdk.KEY_ISO_Left_Tab ao conjunto.
+- Isto vem da leitura do codigo. Para confirmar na pratica: orca --replace --debug-file=$HOME/orca-debug.txt, apertar shift+tab e procurar "TYPING ECHO PRESENTER: Echoing" no arquivo (deve aparecer "unknown keyboard event: False").
+
+speechdispatcherfactory.py (cliente do Speech Dispatcher):
+- Antes de CADA fala ou caractere, _apply_acss -> _apply_voice_to_backend (linha 322) manda ao Speech Dispatcher, um a um e esperando resposta: idioma (as vezes duas vezes), nome da voz, velocidade, tom, faixa de tom, volume e pontuacao. Sao uns 6 a 8 comandos por tecla digitada, sem checar se o valor mudou. (Nao verifiquei se a biblioteca libspeechd evita repetidos.) Do lado do modulo isso custa pouco (o modulo atende cada SET em menos de 1 ms), mas e tempo gasto no caminho Orca -> Speech Dispatcher.
+- Caractere unico vai por "char", tudo mais por "speak" com SSML e marcas (<mark name="0:3"/>).
+- Para parar, o Orca chama cancel() a cada tecla (interrupcao), o que o modulo recebe como STOP.
+
+keynames.py + po/*.po:
+- Os nomes que o Orca fala para cada tecla estao ali, traduzidos. Na v6 o modulo usa essa lista real (183 nomes em pt_BR, pt, es, ca, en; 66 de modificadores), gerada por tools/gen_keynames.py, em vez da minha lista escrita a mao. Assim, "tab da esquerda", "alt gr", "tecla windows da direita", "left shift" etc. ficam protegidos.
+
+2. COMPARACAO COM OUTRO MOTOR (espeak-ng, medido aqui, em processo, como o sd_espeak-ng faz)
+
+Tempo ate o primeiro bloco de audio, mediana de 25 repeticoes:
+- espeak-ng: 0,2 ms (1 caractere), 0,3 ms (17 bytes), 0,5 ms (104 bytes).
+- Vocalizer pelo modulo: 2 a 3 ms (1 a 11 bytes), 5 a 7 ms (30 a 60 bytes), 11 a 18 ms (120 bytes), 18 a 29 ms (190 bytes), 28 a 34 ms (250 bytes), sem pontuacao.
+Leitura: o espeak-ng e mais rapido porque e sintese por regras; o Vocalizer e de alta qualidade e processa a frase antes de sair o primeiro som. Para teclas, nomes curtos e campos, a diferenca e de poucos milissegundos, bem menor que os ~200 ms do plugin de audio da VM e que o tempo do Orca. So em frases longas sem virgula o Vocalizer chega a 30 ms.
+
+3. O QUE MUDOU NA v6
+
+a) Lista de nomes de teclas vinda do Orca (explicada acima).
+b) Opcao ChunkMin (padrao 0 = desligada): em falas longas, o primeiro trecho (ate uma virgula ou, sem pontuacao, ate uma palavra perto de ChunkFirst bytes, padrao 24) vai sozinho ao motor e o resto logo depois. Com o motor real, o tempo ate o primeiro audio cai para menos de 70% em frases longas sem pontuacao, com duracao total igual (teste automatico). Fica desligada por padrao porque cortar no meio de uma frase pode alterar um pouco a entonacao; ligue com ChunkMin 100 se preferir.
+c) ModHoldMs (v5.10), refatoracoes (v5.9), testes: 63.
+
+4. O QUE E DO ORCA E NAO DO MODULO (para a proposta ao Orca)
+- shift+tab nao fala o Tab (ISO_Left_Tab fora de _ACTION_KEYS). Correcao de uma linha. Texto do pedido em ORCA-ISSUE-EN.txt.
+- Combinacoes com Ctrl/Alt nao ecoam a tecla: decisao de projeto do Orca, configuravel apenas por ele.
+- Eco em terminal espera o texto aparecer: atraso do Orca.
+- Comandos de configuracao repetidos antes de cada fala: possivel otimizacao no cliente do Orca.
+
+5. LIMITES
+- Nao li o codigo do Speech Dispatcher nem de outros modulos (so medi o espeak-ng). Nao havia Piper ou outro motor instalado aqui para medir.
+- A confirmacao do ISO_Left_Tab no Orca real depende do teste de debug acima.

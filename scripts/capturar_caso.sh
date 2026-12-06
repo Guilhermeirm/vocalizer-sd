@@ -1,0 +1,11 @@
+#!/bin/bash
+# Captura o que o modulo recebeu do Orca num caso especifico (ex.: digitar ls e depois ip a).
+LOG="${1:-$HOME/vocalizer-sd.log}"
+[ -f "$LOG" ] || { echo "log nao encontrado: $LOG (ligue LogFile e LogText yes no vocalizer.conf)"; exit 1; }
+: > "$LOG"
+echo "Log limpo. Agora, NO TERMINAL GRAFICO COM O ORCA (nao no SSH): digite ls, Enter, espere o Orca falar, depois digite ip a e Enter."
+echo "Quando terminar, volte aqui e aperte Enter."
+read -r _
+OUT="$HOME/caso-orca-$(date +%H%M%S).txt"
+grep -E "SPEAK recebido|texto:|texto recebido|STOP|CORTE|BEGIN|fala interrompida|carencia|adiad|marca|fim da reproducao|LAT total" "$LOG" | head -400 > "$OUT"
+echo "Salvo em $OUT ($(wc -l < "$OUT") linhas). Mande o conteudo (cat $OUT) na conversa."

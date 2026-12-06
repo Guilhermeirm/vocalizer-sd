@@ -1,0 +1,36 @@
+VOCALIZER PARA SPEECH DISPATCHER (ORCA) - version 1.0
+
+QUE ES
+Un modulo de salida de Speech Dispatcher que usa las voces Nuance Vocalizer Expressive 2.2 directamente en Linux (x86_64), sin Wine y con baja latencia. El motor de voz se ejecuta en un proceso aparte y aislado (Landlock y seccomp). Si falla, el modulo avisa y habla con espeak-ng.
+
+IMPORTANTE: este paquete NO incluye las voces ni el controlador de Nuance (licencia). Debes tener tus propios archivos legitimos.
+
+INSTALACION
+1. Instala el paquete:  sudo apt install ./vocalizer-sd_1.0_amd64.deb
+2. Descomprime los archivos de la voz en una carpeta, por ejemplo ~/vocalizer.
+3. Ejecuta, como usuario normal (sin sudo):  vocalizer-sd-setup ~/vocalizer
+   Configura solo tu cuenta y dice una frase de prueba.
+4. En Orca (Preferencias, Voz) elige el sintetizador "vocalizer". Reinicia Orca si ya estaba abierto.
+
+DESINSTALAR
+vocalizer-sd-setup --desinstalar
+sudo apt remove vocalizer-sd
+
+PRIVACIDAD Y SEGURIDAD
+- El registro (log) viene DESACTIVADO. Si activas LogFile y LogText para diagnostico, el log guarda lo que escribes, incluidas contrasenas. El archivo se crea legible solo por ti (modo 0600). Desactivalo y borralo despues.
+- La configuracion no cambia archivos del sistema; todo queda en tu carpeta personal.
+
+AJUSTES
+Archivo: ~/.config/speech-dispatcher/modules/vocalizer.conf (comentado). Tras editarlo, reinicia con:  pkill -x speech-dispatch; pkill -x sd_vocalizer  y reinicia Orca.
+Prioridad de tiempo real opcional (menos latencia): ver GUIA-ORCA.pt.txt (en portugues).
+
+PROBLEMAS
+- Sin sonido: revisa la ultima linea de la prueba del setup y el informe mas reciente en ~/.cache/vocalizer-sd.
+- Mas detalles: /usr/share/doc/vocalizer-sd/GUIA-ORCA.pt.txt y RELATORIO-ANALISE.txt (en portugues).
+
+NOVEDADES DE LA VERSION 1.0
+- PAUSE de Speech Dispatcher ahora es real (como en RHVoice e ibmtts): sigue hasta la proxima marca de indice, se detiene y avisa 704 PAUSE; antes se comportaba como STOP.
+- Los nombres de teclas protegidos vienen ahora del propio Orca (keynames.py y sus traducciones pt_BR, pt, es, ca, en).
+- ModHoldMs (700 por defecto): "mayusculas izquierda", "control izquierdo"... terminan de decirse cuando Orca los corta sin decir nada mas.
+- ChunkMin (0 por defecto, desactivado): en frases largas la primera parte va sola al motor y el audio empieza antes.
+- Ver ORCA-ANALISE.txt (en portugues) y ORCA-ISSUE-EN.txt: lo que Orca hace con las teclas (las combinaciones con Ctrl/Alt no se dicen; el Tab de Mayus+Tab tampoco, segun el codigo actual de Orca).

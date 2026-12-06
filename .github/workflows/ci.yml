@@ -1,0 +1,15 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build-and-fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libasound2-dev python3 espeak-ng cppcheck
+      - run: make all
+      - run: make dist
+      - run: make check
+      - run: make fuzz
+      # Os testes de comportamento precisam da voz (proprietaria, nao esta no repositorio). Sem VZ_BASE eles sao
+      # pulados; rode "make test", "make test-asan" e "make test-tsan" localmente ou num runner proprio com a voz.
+      - run: make test

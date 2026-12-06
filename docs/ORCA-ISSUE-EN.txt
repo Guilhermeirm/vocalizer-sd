@@ -1,0 +1,18 @@
+Title: Shift+Tab is not echoed: Gdk.KEY_ISO_Left_Tab is missing from KeyboardEvent._ACTION_KEYS
+
+Orca (GNOME/orca main, commit c699208, 2026-12-06)
+
+What I found reading the code:
+In src/orca/input_event.py, _ACTION_KEYS contains Gdk.KEY_Tab but not Gdk.KEY_ISO_Left_Tab, which is the keysym that Shift+Tab produces.
+In typing_echo_presenter.py, should_echo_keyboard_event() -> _get_echo_for_key_type() returns (False, "unknown") for keys that are not in any category, so the Tab press of Shift+Tab is never echoed, even with "Enable action keys" checked.
+Elsewhere Orca already treats the two together (input_event_manager.py, last_event_was_tab_navigation: string in ["Tab", "ISO_Left_Tab"]) and keynames.py has a translated name for it ("left tab").
+
+Expected: with key echo and action keys enabled, Shift+Tab speaks "shift" and then "left tab" (or at least behaves like Tab).
+
+Suggested change: add Gdk.KEY_ISO_Left_Tab to the _ACTION_KEYS set.
+
+How to check: orca --replace --debug-file=out.txt, press Shift+Tab in a text terminal, search the log for "TYPING ECHO PRESENTER: Echoing unknown keyboard event".
+
+Related observations (no change requested, context only): speechdispatcherfactory.py sends set_language/set_rate/set_pitch/set_pitch_range/set_volume/set_punctuation before every speak/char; skipping unchanged values would save several round trips per keystroke.
+
+(Author note: I have read the source but not yet confirmed this with Orca's debug output on a running system; please treat the debug check above as step one.)

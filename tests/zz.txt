@@ -1,0 +1,3 @@
+punct ( = abre\rate=400\paren
+key up = cima
+word dot = ponto-x

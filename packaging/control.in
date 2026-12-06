@@ -1,0 +1,12 @@
+Package: vocalizer-sd
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: amd64
+Depends: libc6 (>= 2.34), libasound2t64 | libasound2, speech-dispatcher
+Recommends: espeak-ng
+Maintainer: Guilherme <guilherme@localhost>
+Description: Nuance Vocalizer voices as a Speech Dispatcher module (for Orca)
+ Runs Nuance Vocalizer Expressive 2.2 voices natively on Linux, with low
+ latency and a sandboxed engine process. The voices and the Nuance driver
+ are NOT included; run vocalizer-sd-setup with your own files.
