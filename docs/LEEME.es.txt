@@ -34,3 +34,7 @@ NOVEDADES DE LA VERSION 1.0
 - ModHoldMs (700 por defecto): "mayusculas izquierda", "control izquierdo"... terminan de decirse cuando Orca los corta sin decir nada mas.
 - ChunkMin (0 por defecto, desactivado): en frases largas la primera parte va sola al motor y el audio empieza antes.
 - Ver ORCA-ANALISE.txt (en portugues) y ORCA-ISSUE-EN.txt: lo que Orca hace con las teclas (las combinaciones con Ctrl/Alt no se dicen; el Tab de Mayus+Tab tampoco, segun el codigo actual de Orca).
+
+LATENCIA
+Con la opcion LogFile activa (deje LogText apagado: solo se registran tiempos y eventos), el modulo registra sus propios tiempos. analisar_latencia.py, instalado en /usr/share/doc/vocalizer-sd/, lee el log y muestra mediana, p95 y p99. Los cortes "adiados de proposito" esperan por ModHoldMs/MinPlayMs (proteccion de nombres de teclas); no son lentitud.
+Medicion de referencia (VM VMware, Ubuntu 26.04, DAC USB pasado a la VM, tiempo real activo, 159 locuciones): del pedido al primer audio en la cola 5,3 ms de mediana; motor 5,0 ms; retraso hasta la tarjeta 72 ms de mediana (unos 230 ms con la tarjeta virtual de VMware); corte inmediato 9,4 ms de mediana. Cifras de maquina virtual, no de hardware real.

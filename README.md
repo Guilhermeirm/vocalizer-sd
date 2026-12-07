@@ -51,7 +51,7 @@ Para remover: `instalar.sh --desinstalar`. Nada fora da sua pasta pessoal é alt
 - `tools/`: junta os arquivos num só (`amalgamate.py`), fuzzing e gerador de nomes de teclas.
 - `tests/`: testes de comportamento.
 - `docs/`: guia do usuário (`GUIA-ORCA.pt.txt`), leia-me em três idiomas, relatório de segurança e a análise do Orca com um rascunho de proposta para o projeto Orca.
-- `scripts/`: diagnóstico, captura de casos e ajustes de tempo real.
+- `scripts/`: diagnóstico, captura de casos, medição de latência e ajuste de tempo real.
 
 ## Comandos de desenvolvimento
 

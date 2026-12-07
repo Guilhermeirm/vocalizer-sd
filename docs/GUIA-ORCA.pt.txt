@@ -75,11 +75,27 @@ Outras:
 - Profile (default): "technical" le IP, MAC, siglas e interfaces de rede de forma tecnica.
 - ModulePunctuation (no): deixe desligado; o leitor de telas ja cuida da pontuacao.
 
+LATENCIA
+O modulo registra os proprios tempos quando a opcao LogFile esta ativa (sem LogText, so tempos e eventos, nada do que e digitado). O script analisar_latencia.py, instalado em /usr/share/doc/vocalizer-sd/, le esse log e mostra mediana, p95 e p99.
+- "total": do pedido de fala ate o primeiro audio entrar na fila do dispositivo (so o modulo).
+- "envio -> 1o PCM (motor)": tempo do motor da Nuance; cresce com o tamanho do texto sem pontuacao.
+- "atraso total ate a placa": o que falta ate o som sair (fila do modulo mais PipeWire, placa e maquina virtual). Nao e controlado pelo modulo.
+- "STOP -> silencio, corte imediato": velocidade real do corte.
+- "STOP -> silencio, adiado de proposito": cortes que esperaram por ModHoldMs (ate 700 ms) ou MinPlayMs (ate 350 ms). Faz parte da protecao de teclas e nao e lentidao.
+- "tempo real": se aparecer "recusado", a prioridade de tempo real nao esta ativa (veja RtPrio e preparar_tempo_real.sh).
+
+Medicao de referencia (maquina virtual VMware, Ubuntu 26.04, PipeWire, DAC USB passado para a VM, tempo real ativo, 159 falas):
+- Pedido ate o primeiro audio na fila: mediana 5,3 ms (cache de falas repetidas: 0,8 ms).
+- Motor: mediana 5,0 ms, p95 14 ms.
+- Atraso ate a placa: mediana 72 ms, p95 82 ms (cerca de 230 ms com a placa de som virtual do VMware).
+- Corte imediato: mediana 9,4 ms.
+Sao numeros de maquina virtual, nao de hardware real, e variam conforme o equipamento.
+
 SE ALGO NAO FUNCIONAR
 1. Sem som, ou o sintetizador nao aparece: rode  spd-say -o vocalizer -l pt-BR -w teste  e veja a mensagem. Veja tambem os relatorios em ~/.cache/vocalizer-sd/ e os logs do Speech Dispatcher em ~/.cache/speech-dispatcher/log/.
 2. Para gerar um arquivo de diagnostico com versoes, configuracao, vozes, audio e o ultimo relatorio de queda (nada e enviado para a internet):  /usr/share/doc/vocalizer-sd/diagnostico.sh
 3. Para registrar o que o Orca mandou durante um caso, ligue o log: tire o # das linhas LogFile e LogText do vocalizer.conf e reinicie. ATENCAO: LogText grava o texto falado, inclusive o que voce digita (senhas tambem). O arquivo e privado (modo 0600). Desligue e apague o log depois. O script capturar_caso.sh ajuda a separar um caso.
-4. Para medir a latencia no seu equipamento: analisar_latencia.py le o log do modulo.
+4. Para medir a latencia no seu equipamento, veja a secao LATENCIA acima.
 
 LIMITES CONHECIDOS (nao dependem do modulo)
 - O Orca nao fala as teclas combinadas com Ctrl ou Alt (por exemplo ctrl+shift+c fala so o nome do modificador). E um comportamento do Orca. Veja ORCA-ANALISE.txt e ORCA-ISSUE-EN.txt.

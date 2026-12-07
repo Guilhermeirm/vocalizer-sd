@@ -34,3 +34,7 @@ WHAT'S NEW IN 1.0
 - ModHoldMs (default 700): "left shift", "left control"... finish speaking when Orca cuts them without saying anything else.
 - ChunkMin (default 0, off): for long utterances the first part is sent to the engine alone so audio starts earlier.
 - See ORCA-ANALISE.txt (Portuguese) and ORCA-ISSUE-EN.txt: what Orca does with keys (Ctrl/Alt combinations are never echoed by Orca; Shift+Tab's Tab is not echoed either, per current Orca code).
+
+LATENCY
+With the LogFile option on (leave LogText off: only timings and events are logged), the module records its own timings. analisar_latencia.py, installed in /usr/share/doc/vocalizer-sd/, reads the log and prints median, p95 and p99. Cuts reported as "deferred on purpose" wait for ModHoldMs/MinPlayMs (key-name protection); they are not slowness.
+Reference measurement (VMware VM, Ubuntu 26.04, USB DAC passed through, real-time on, 159 utterances): request to first audio in queue 5.3 ms median; engine 5.0 ms; delay to the sound card 72 ms median (about 230 ms with VMware's virtual sound card); immediate cut 9.4 ms median. Virtual machine numbers, not real hardware.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Analisa o LogFile do modulo (v5.2+) e imprime percentis das metricas de latencia.
-Uso: python3 analisar_latencia.py [~/.local/share/vocalizer-sd/vocalizer.log]"""
+Uso: python3 analisar_latencia.py [~/.cache/vocalizer-sd.log]"""
 import os, re, sys, statistics as st
 
-path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.local/share/vocalizer-sd/vocalizer.log")
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.cache/vocalizer-sd.log")
 try:
     txt = open(path, errors="replace").read()
 except OSError as e:
@@ -26,8 +26,16 @@ dv = re.findall(r"DISPOSITIVO: atraso ate a placa ([\d.]+) ms \(fila nossa ([\d.
 print("\n== Atraso do dispositivo de audio (fora do modulo: plugin PipeWire/Pulse, placa, maquina virtual) ==")
 show("atraso total ate a placa", [float(x[0]) for x in dv]); show("  so o plugin/placa (sem a nossa fila)", [float(x[2]) for x in dv])
 print("\n== Corte (STOP) ==")
-c = re.findall(r"CORTE: audio parado em ([\d.]+) ms apos o STOP \(recuou ([\d.]+) ms", txt)
-show("STOP -> audio silenciando (com rewind)", [float(x[0]) for x in c]); show("  quanto da fila foi recuado", [float(x[1]) for x in c])
+# Cortes adiados de proposito (ModHoldMs: nome de modificador termina de falar; MinPlayMs: tecla curta toca o minimo) nao sao lentidao.
+imed, adiado, recuo, hold = [], [], [], False
+for l in txt.splitlines():
+    if "MODIFICADOR: corte adiado" in l or "tecla curta tocou o minimo" in l: hold = True
+    m = re.search(r"CORTE: audio parado em ([\d.]+) ms apos o STOP \(recuou ([\d.]+) ms", l)
+    if m:
+        (adiado if hold else imed).append(float(m.group(1))); recuo.append(float(m.group(2))); hold = False
+show("STOP -> silencio, corte imediato (com rewind)", imed)
+show("STOP -> silencio, adiado de proposito (protecao)", adiado)
+show("  quanto da fila foi recuado", recuo)
 sem = re.findall(r"CORTE: sem recuo; a fila do dispositivo ainda tem ([\d.]+) ms", txt)
 show("STOP sem rewind: fila ainda a tocar", [float(x) for x in sem])
 show("motor confirmou a parada", [float(x) for x in re.findall(r"motor confirmou a parada em ([\d.]+) ms", txt)])
