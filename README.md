@@ -32,6 +32,17 @@ Depois reinicie o Orca pela sessão gráfica (Super+Alt+S).
 
 Para remover: `instalar.sh --desinstalar`. Nada fora da sua pasta pessoal é alterado.
 
+## Latência e tempo real
+
+O módulo foi feito para responder rápido: o texto vai ao motor assim que chega, as falas curtas repetidas saem de um cache e o corte da fala ao apertar uma tecla é quase imediato. Numa medição de referência (Ubuntu 26.04 em máquina virtual, com um DAC USB repassado e tempo real ativo, 159 falas), o módulo levou em mediana **5,3 ms** do pedido de fala até o primeiro áudio entrar na fila, o motor da Nuance **5,0 ms**, o atraso até a placa de som **72 ms** e o corte imediato **9,4 ms**. São números de máquina virtual, não de hardware real, e variam conforme o equipamento. Com a placa de som virtual do VMware o atraso até a placa chega a cerca de 230 ms, por isso o ideal é usar uma placa real.
+
+Para obter essa latência, o módulo precisa de **prioridade de tempo real** e memória travada, que o sistema só concede com permissão. Para ativar:
+
+1. Execute uma vez, como administrador, o script `preparar_tempo_real.sh`, que fica em `/usr/share/doc/vocalizer-sd/` (ou em `scripts/` no código-fonte). Ele coloca o seu usuário no grupo `audio` e libera o limite de tempo real e de memória travada.
+2. Saia da sessão gráfica e entre de novo, ou reinicie o computador.
+
+As opções `RtPrio` e `Mlock` já vêm ligadas no `vocalizer.conf`. Se o limite do sistema não estiver liberado, o módulo tenta o RTKit e, se também não for possível, segue funcionando normalmente, só sem a prioridade extra. Para medir no seu equipamento, ative a opção `LogFile` (deixe `LogText` desligado) e use o `analisar_latencia.py`, que mostra mediana, p95 e p99. Os detalhes de cada opção estão no `docs/GUIA-ORCA.pt.txt`.
+
 ## Arquitetura
 
 - **módulo (front)**: fala o protocolo do Speech Dispatcher, cuida do áudio, dos eventos e **vigia o motor**. Nunca carrega a DLL.
