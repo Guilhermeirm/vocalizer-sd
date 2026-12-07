@@ -6,6 +6,7 @@ Modulo de saida do Speech Dispatcher que usa as vozes Nuance Vocalizer Expressiv
 IMPORTANTE: este pacote NAO traz as vozes nem o driver da Nuance (licenca). Voce precisa ter os arquivos legitimos.
 
 INSTALACAO
+Os comandos abaixo sao digitados num terminal aberto na propria sessao grafica do computador onde o Orca roda (Ctrl+Alt+T). Use o usuario normal, sem sudo, exceto onde indicado.
 1. Instale o pacote:  sudo apt install ./vocalizer-sd_1.0_amd64.deb
 2. Descompacte os arquivos da voz numa pasta, por exemplo ~/vocalizer.
 3. Rode, como usuario normal (sem sudo):  vocalizer-sd-setup ~/vocalizer
@@ -28,9 +29,8 @@ PROBLEMAS
 - Sem som: veja a ultima linha do teste do setup e o relatorio mais recente em ~/.cache/vocalizer-sd.
 - Mais detalhes: /usr/share/doc/vocalizer-sd/GUIA-ORCA.pt.txt e RELATORIO-ANALISE.txt.
 
-NOVIDADES DA VERSAO 1.0
-- PAUSE do Speech Dispatcher agora e de verdade (como no RHVoice e no ibmtts): a fala continua ate a proxima marca de indice, para ali e avisa 704 PAUSE; antes o PAUSE funcionava como STOP.
-- Os nomes de teclas protegidos agora vem do proprio Orca (keynames.py e traducoes pt_BR, pt, es, ca, en).
-- ModHoldMs (padrao 700): "shift da esquerda", "control da esquerda"... terminam de ser falados quando o Orca os corta sem falar mais nada.
-- ChunkMin (padrao 0, desligado): em falas longas o primeiro trecho vai ao motor sozinho e o audio comeca mais cedo.
-- Veja ORCA-ANALISE.txt: o que o Orca faz com as teclas (combinacoes com Ctrl/Alt nao sao faladas pelo Orca; o Tab do shift+tab tambem nao, pelo codigo atual do Orca).
+RECURSOS
+- PAUSE do Speech Dispatcher de verdade: a fala continua ate a proxima marca de indice, para ali e avisa 704 PAUSE.
+- Protecao de teclas e modificadores: nomes curtos ("enter", "shift da esquerda") terminam de ser falados mesmo quando o Orca cancela a fala logo em seguida. Os nomes das teclas vem do proprio Orca.
+- Varias vozes e idiomas, dicionario do usuario recarregado sozinho e fala em trechos para texto longo (opcional).
+- Veja ORCA-ANALISE.txt: o que o Orca faz com as teclas (combinacoes com Ctrl ou Alt nao sao faladas pelo Orca).

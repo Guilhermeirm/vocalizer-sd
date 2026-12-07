@@ -294,7 +294,7 @@ else FRASE_TESTE="Instalação concluída. Esta é uma voz do Vocalizer, rodando
 if timeout 60 spd-say -o vocalizer "${VOZ_TESTE[@]}" -w "$FRASE_TESTE"; then
     echo ""
     echo "Se você ouviu a frase, está tudo certo. Agora configure o Orca (veja o GUIA-ORCA.pt.txt)."
-    echo "Se a voz cair, o relatório fica em ~/.cache/vocalizer-sd (arquivos crash-*). Mande o mais recente."
+    echo "Se a voz cair, o relatório fica em ~/.cache/vocalizer-sd (arquivos crash-*). Anexe o mais recente ao relato do problema, no GitHub."
 else
     echo ""
     echo "O teste de fala falhou. Tire o # da linha LogFile em $MODCONF, rode o teste de novo e leia o log." >&2

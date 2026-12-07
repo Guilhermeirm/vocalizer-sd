@@ -1,4 +1,4 @@
-RELATORIO DE ANALISE - Vocalizer para Speech Dispatcher (v5.9 / v5.10)
+RELATORIO TECNICO DE ANALISE - Vocalizer para Speech Dispatcher (historico de desenvolvimento ate a versao 1.0)
 Texto simples, sem tabelas, para leitor de tela.
 
 1. RESUMO

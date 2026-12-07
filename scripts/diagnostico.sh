@@ -1,5 +1,5 @@
 #!/bin/bash
-# Junta as informacoes do Vocalizer num unico arquivo de texto para mandar ao desenvolvedor.
+# Junta as informacoes do Vocalizer num unico arquivo de texto para anexar a um relato de problema.
 # Uso: ./diagnostico.sh        (gera ~/vocalizer-diagnostico-DATA.txt)
 # Nao envia nada para lugar nenhum e nao inclui senhas. O texto que voce digitou so aparece se o log do modulo estiver ligado (LogText yes).
 OUT="$HOME/vocalizer-diagnostico-$(date +%Y%m%d-%H%M%S).txt"
@@ -27,9 +27,9 @@ done
 sec "Modulo compilado"
 BIN="$HOME/.local/share/vocalizer-sd/sd_vocalizer"
 ls -la "$BIN" 2>&1
-printf 'recarga automatica do dicionario (v5.1 ou mais nova): '; grep -a -c 'dicionario recarregado' "$BIN" 2>/dev/null || true
-printf 'suporte a VoiceRoot (v5.0 ou mais nova): '; grep -a -c 'pasta de voz' "$BIN" 2>/dev/null || true
-printf 'suporte a varias vozes (v4.1 ou mais nova): '; grep -a -c 'voz em uso' "$BIN" 2>/dev/null || true
+printf 'recarga automatica do dicionario: '; grep -a -c 'dicionario recarregado' "$BIN" 2>/dev/null || true
+printf 'suporte a VoiceRoot: '; grep -a -c 'pasta de voz' "$BIN" 2>/dev/null || true
+printf 'suporte a varias vozes: '; grep -a -c 'voz em uso' "$BIN" 2>/dev/null || true
 sec "Dicionario do usuario"
 DF="$(grep -E '^[[:space:]]*DictFile[[:space:]]' "$CONF" 2>/dev/null | sed -E 's/^[[:space:]]*DictFile[[:space:]]+//' | tail -1)"
 if [ -n "$DF" ] && [ -f "$DF" ]; then echo "arquivo: $DF ($(stat -c %y "$DF" | cut -c1-19))"; cat "$DF" | head -60; else echo "sem dicionario ($DF)"; fi
@@ -52,4 +52,4 @@ sec "Registro do sistema (speech-dispatcher, ultimos avisos)"
 command -v journalctl >/dev/null && journalctl --user -b --no-pager 2>/dev/null | grep -i 'speech-dispatch\|sd_vocalizer\|orca' | tail -30
 } > "$OUT" 2>&1
 echo "Pronto: $OUT"
-echo "Tamanho: $(du -h "$OUT" | cut -f1). Anexe esse arquivo na conversa."
+echo "Tamanho: $(du -h "$OUT" | cut -f1). Anexe esse arquivo ao relato do problema (aba Issues do projeto no GitHub), revisando antes o conteudo."

@@ -6,6 +6,7 @@ Un modulo de salida de Speech Dispatcher que usa las voces Nuance Vocalizer Expr
 IMPORTANTE: este paquete NO incluye las voces ni el controlador de Nuance (licencia). Debes tener tus propios archivos legitimos.
 
 INSTALACION
+Escribe los comandos siguientes en una terminal abierta en la sesion grafica del equipo donde funciona Orca (Ctrl+Alt+T). Usa tu usuario normal, sin sudo, salvo donde se indique.
 1. Instala el paquete:  sudo apt install ./vocalizer-sd_1.0_amd64.deb
 2. Descomprime los archivos de la voz en una carpeta, por ejemplo ~/vocalizer.
 3. Ejecuta, como usuario normal (sin sudo):  vocalizer-sd-setup ~/vocalizer
@@ -28,12 +29,11 @@ PROBLEMAS
 - Sin sonido: revisa la ultima linea de la prueba del setup y el informe mas reciente en ~/.cache/vocalizer-sd.
 - Mas detalles: /usr/share/doc/vocalizer-sd/GUIA-ORCA.pt.txt y RELATORIO-ANALISE.txt (en portugues).
 
-NOVEDADES DE LA VERSION 1.0
-- PAUSE de Speech Dispatcher ahora es real (como en RHVoice e ibmtts): sigue hasta la proxima marca de indice, se detiene y avisa 704 PAUSE; antes se comportaba como STOP.
-- Los nombres de teclas protegidos vienen ahora del propio Orca (keynames.py y sus traducciones pt_BR, pt, es, ca, en).
-- ModHoldMs (700 por defecto): "mayusculas izquierda", "control izquierdo"... terminan de decirse cuando Orca los corta sin decir nada mas.
-- ChunkMin (0 por defecto, desactivado): en frases largas la primera parte va sola al motor y el audio empieza antes.
-- Ver ORCA-ANALISE.txt (en portugues) y ORCA-ISSUE-EN.txt: lo que Orca hace con las teclas (las combinaciones con Ctrl/Alt no se dicen; el Tab de Mayus+Tab tampoco, segun el codigo actual de Orca).
+CARACTERISTICAS
+- PAUSE real de Speech Dispatcher: sigue hasta la proxima marca de indice, se detiene y avisa 704 PAUSE.
+- Proteccion de teclas y modificadores: los nombres cortos ("enter", "mayusculas izquierda") terminan de decirse aunque Orca cancele la voz justo despues. Los nombres de teclas vienen del propio Orca.
+- Varias voces e idiomas, diccionario de usuario que se recarga solo y sintesis por trozos para textos largos (opcional).
+- Ver ORCA-ANALISE.txt (en portugues) y ORCA-ISSUE-EN.txt: lo que Orca hace con las teclas (las combinaciones con Ctrl/Alt no se dicen).
 
 LATENCIA
 Con la opcion LogFile activa (deje LogText apagado: solo se registran tiempos y eventos), el modulo registra sus propios tiempos. analisar_latencia.py, instalado en /usr/share/doc/vocalizer-sd/, lee el log y muestra mediana, p95 y p99. Los cortes "adiados de proposito" esperan por ModHoldMs/MinPlayMs (proteccion de nombres de teclas); no son lentitud.

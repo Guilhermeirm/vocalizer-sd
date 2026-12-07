@@ -6,6 +6,7 @@ A Speech Dispatcher output module that runs Nuance Vocalizer Expressive 2.2 voic
 IMPORTANT: this package does NOT include the Nuance voices or driver (licensing). You must have your own legitimate copy of the files.
 
 INSTALLATION
+Type the commands below in a terminal opened in the graphical session of the computer where Orca runs (Ctrl+Alt+T). Use your normal user, without sudo, except where indicated.
 1. Install the package:  sudo apt install ./vocalizer-sd_1.0_amd64.deb
 2. Unpack your voice files into a folder, for example ~/vocalizer.
 3. Run, as a normal user (no sudo):  vocalizer-sd-setup ~/vocalizer
@@ -28,12 +29,11 @@ TROUBLESHOOTING
 - No sound: check the last line of the setup test and the newest report in ~/.cache/vocalizer-sd.
 - More details: /usr/share/doc/vocalizer-sd/GUIA-ORCA.pt.txt and RELATORIO-ANALISE.txt (Portuguese).
 
-WHAT'S NEW IN 1.0
-- Speech Dispatcher PAUSE is now real (as in RHVoice and ibmtts): speech continues to the next index mark, stops there and reports 704 PAUSE; before it behaved as STOP.
-- Protected key names now come from Orca itself (keynames.py and its pt_BR, pt, es, ca, en translations).
-- ModHoldMs (default 700): "left shift", "left control"... finish speaking when Orca cuts them without saying anything else.
-- ChunkMin (default 0, off): for long utterances the first part is sent to the engine alone so audio starts earlier.
-- See ORCA-ANALISE.txt (Portuguese) and ORCA-ISSUE-EN.txt: what Orca does with keys (Ctrl/Alt combinations are never echoed by Orca; Shift+Tab's Tab is not echoed either, per current Orca code).
+FEATURES
+- Real Speech Dispatcher PAUSE: speech continues to the next index mark, stops there and reports 704 PAUSE.
+- Key and modifier protection: short names ("enter", "left shift") finish speaking even when Orca cancels speech right after. Key names come from Orca itself.
+- Multiple voices and languages, a user dictionary that reloads by itself, and optional chunked synthesis for long text.
+- See ORCA-ANALISE.txt (Portuguese) and ORCA-ISSUE-EN.txt: what Orca does with keys (Ctrl/Alt combinations are never echoed by Orca).
 
 LATENCY
 With the LogFile option on (leave LogText off: only timings and events are logged), the module records its own timings. analisar_latencia.py, installed in /usr/share/doc/vocalizer-sd/, reads the log and prints median, p95 and p99. Cuts reported as "deferred on purpose" wait for ModHoldMs/MinPlayMs (key-name protection); they are not slowness.
